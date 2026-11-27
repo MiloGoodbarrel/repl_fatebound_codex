@@ -19,3 +19,4 @@
 - [PDF import trust](pdf-import-trust.md) — use provider-free extraction until an AI provider is chosen; keep human review and setting-specific rules.
 - [Authenticated browser testing](authenticated-browser-testing.md) — use disposable provider accounts and normal sign-in; wait for verification preparation and sign-out redirects.
 - [Workspace runtime resolution](workspace-runtime-resolution.md) — managed command working directories and bundled dependency resolution differ from source-based development.
+- [Frame Game isolation](frame-game-isolation.md) — unrelated public game stays separate from toolkit auth, styling, APIs and navigation; supplied catalog must not be corrected.

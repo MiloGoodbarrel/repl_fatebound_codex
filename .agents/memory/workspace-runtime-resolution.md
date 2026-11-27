@@ -22,3 +22,13 @@ A dependency available to a library can consequently be missing at server startu
 
 **How to apply:** Declare those runtime dependencies in the server package and
 verify local production startup through the managed service, without publishing.
+
+Workspace dependency replacement can invalidate already-running Vite processes,
+including those serving untouched sibling artifacts.
+
+**Why:** pnpm can replace the package paths used by a running Vite process; the
+process may still serve application HTML while its own internal modules no longer
+resolve. That can make an untouched sibling app appear blank.
+
+**How to apply:** Treat sibling runtime health separately from source parity after
+workspace dependency installation; a blank page need not imply a source regression.
