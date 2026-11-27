@@ -1,5 +1,16 @@
 # ⚔️ Fatebound Codex — D&D DM Toolkit
 
+> **Workspace update:** The existing site still owns `/` at fateboundcodex.com.
+> Its frontend is in `artifacts/fatebound-codex`, its backend in
+> `artifacts/api-server`, and its shared contracts in `lib/fatebound-shared`.
+> Root `client`, `server`, and `shared` paths remain compatibility symlinks.
+> Use `pnpm install` and the two managed app workflows for development.
+> `pnpm test` runs regressions; `pnpm run test:migration` checks relocated
+> PDF resources and validation. `scripts/post-merge.sh` installs dependencies,
+> runs the original additive journal setup, and builds both services.
+> The older single-app npm/build instructions below describe the pre-move layout.
+> No database replacement, auth changes, redesign, or Frame Game is included.
+
 A full-stack web application built for Dungeon Masters running 5e (and other editions) campaigns. Includes a **Deck of Loot** magic item generator and a full **Initiative Tracker** with bestiary, encounter builder, and campaign management.
 
 ---

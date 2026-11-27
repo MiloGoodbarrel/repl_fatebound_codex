@@ -1,5 +1,19 @@
 # D&D DM Toolkit
 
+## Current workspace and preservation rules
+
+- This is Fatebound Codex, the existing product at **fateboundcodex.com**. Its frontend remains at `/`; keep existing public/private routes, visual design, navigation, authentication, account ownership, campaign data and features unchanged during structural migration.
+- Frontend: `artifacts/fatebound-codex/`. Backend: `artifacts/api-server/`. Shared contracts: `lib/fatebound-shared/`. Database connection: `lib/db/`, using the same existing PostgreSQL database.
+- The `client`, `server`, and `shared` root symlinks preserve compatibility with existing tests, utilities and separately developed session-planner changes. Do not duplicate or overwrite that task's feature work.
+- Use **pnpm**, not the older npm commands below. Run through the managed `artifacts/fatebound-codex: web` and `artifacts/api-server: API Server` workflows. `pnpm test` runs the legacy regressions; `pnpm run test:migration` checks relocated support resources and the isolated PDF worker.
+- Keep the existing fetch layer and Express 4 middleware ordering. The scaffold's unused API app/router is not the runtime entrypoint; the preserved server entrypoint registers authentication and ownership policy before private feature routes.
+- `/api` (including the Clerk proxy), `/demo-library` and `/pdf-assets` go to the backend. `/dev` remains an accountless, browser-local fictional demo, not an auth bypass. Same-origin checks and account ownership stay enforced.
+- Uploaded/private PDFs and source campaign materials must never enter the public directories or Git. The existing missing default App Storage bucket is a known limitation: retain its explicit error; do not create a bucket or replace storage as part of this move.
+- Post-merge setup preserves the existing additive journal migrations and builds both app services. Do not replace it with a broad database schema push or introduce campaign-content migrations.
+- Structural migration only: **do not build Frame Game until the user has verified visual and behavioral parity**. Its later standalone route is `/frame-game`.
+
+The overview below is retained from the original project. Root compatibility paths still resolve, but the workspace locations and pnpm commands above supersede its older setup instructions.
+
 ## Overview
 
 A Dungeons & Dragons Dungeon Master toolkit application that provides tools for managing tabletop RPG sessions. The primary features include a "Deck of Loot" system for drawing magical items across multiple D&D editions (OD&D through One D&D) and an Initiative Tracker for combat management. The application is built as a full-stack TypeScript project with a React frontend and Express backend, using PostgreSQL for data persistence.

@@ -5,20 +5,19 @@ import { z } from "zod";
 import { insertCampaignSchema } from "../shared/schema";
 
 test("all locked copies of the affected dependencies include the security fixes", () => {
-  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+  const lock = readFileSync(new URL("../pnpm-lock.yaml", import.meta.url), "utf8");
   const floors = {
     "body-parser": [1, 20, 9],
     "postcss-selector-parser": [6, 1, 5],
     zod: [4, 6, 6],
   };
   for (const [name, floor] of Object.entries(floors)) {
-    const copies = Object.entries(lock.packages).filter(([path]) => path.endsWith(`/node_modules/${name}`) || path === `node_modules/${name}`);
+    const copies = [...lock.matchAll(new RegExp(`^  ${name}@([0-9][^:(\\n]*):`, "gm"))];
     assert.ok(copies.length > 0, `${name} must be present in the lockfile`);
-    for (const [path, pkg] of copies) {
-      const version = (pkg as { version: string }).version;
+    for (const [, version] of copies) {
       const parts = version.split(".").map(Number);
       const comparison = parts[0] - floor[0] || parts[1] - floor[1] || parts[2] - floor[2];
-      assert.ok(comparison >= 0 && !version.includes("-"), `${path}@${version} is below the patched release`);
+      assert.ok(comparison >= 0 && !version.includes("-"), `${name}@${version} is below the patched release`);
     }
   }
 });

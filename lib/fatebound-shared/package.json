@@ -1,0 +1,13 @@
+{
+  "name": "@workspace/fatebound-shared",
+  "version": "1.0.0",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./src/*.ts" },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "drizzle-zod": "^0.8.3",
+    "zod": "^4.6.7"
+  }
+}

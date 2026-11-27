@@ -5,11 +5,13 @@ import { readFileSync } from "node:fs";
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("application and lockfile declare the owner-selected GPL v3 only license", () => {
+test("application manifests declare the owner-selected GPL v3 only license", () => {
   const manifest = JSON.parse(read("package.json"));
-  const lockfile = JSON.parse(read("package-lock.json"));
   assert.equal(manifest.license, "GPL-3.0-only");
-  assert.equal(lockfile.packages[""].license, manifest.license);
+  for (const file of ["artifacts/fatebound-codex/package.json", "artifacts/api-server/package.json", "lib/fatebound-shared/package.json"]) {
+    assert.equal(JSON.parse(read(file)).license, manifest.license);
+  }
+  assert.match(read("pnpm-lock.yaml"), /artifacts\/fatebound-codex:/);
   assert.match(read("LICENSE"), /GNU GENERAL PUBLIC LICENSE\s+Version 3, 29 June 2007/);
   assert.match(read("LICENSE"), /Copyright \(C\) 2007 Free Software Foundation, Inc\./);
 });

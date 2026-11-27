@@ -1,0 +1,24 @@
+kind = "web"
+previewPath = "/"
+title = "Fatebound Codex"
+description = "The existing Fatebound Codex campaign management app, preserved with its original appearance, authentication, initiative tracker, loot, roll tables, and session journal."
+version = "1.0.0"
+id = "artifacts/fatebound-codex"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25846
+
+[services.development]
+run = "pnpm --filter @workspace/fatebound-codex run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fatebound-codex", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/fatebound-codex", "run", "start" ]
+
+
+[services.env]
+PORT = "25846"
+BASE_PATH = "/"
