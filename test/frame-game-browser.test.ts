@@ -1,26 +1,62 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chromium, expect } from "@playwright/test";
+import { chromium, firefox, webkit, expect, type BrowserContext, type Page } from "@playwright/test";
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { films, studios } from "../artifacts/frame-game/src/catalog";
 import { initialState, STORAGE_KEY, type GameState } from "../artifacts/frame-game/src/model";
 
-test("anonymous Frame Game: real animation, state, accessibility, storage and boundaries", {
-  skip: process.env.FRAME_GAME_BROWSER_TEST !== "1", timeout: 180000,
+// Optional engines use Playwright's own executable lookup (including
+// PLAYWRIGHT_BROWSERS_PATH). Missing binaries are skips; launch failures are not.
+const engines = [chromium, firefox, webkit];
+const chromiumSystemPath = "/repl/tools/bin/chromium";
+
+async function assertReadableLayout(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  for (const selector of [".fg-title", ".fg-film", ".fg-pick", ".fg-tile-name", ".fg-htitle"]) {
+    const elements = page.locator(selector);
+    for (const element of await elements.all()) {
+      const layout = await element.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return {
+          left: rect.left, right: rect.right, width: rect.width, height: rect.height,
+          viewport: innerWidth, clipped: el.scrollWidth > el.clientWidth && el.clientWidth > 0,
+        };
+      });
+      assert.ok(layout.width > 0 && layout.height > 0, `${selector} has readable dimensions`);
+      assert.ok(layout.left >= 0 && layout.right <= layout.viewport, `${selector} stays in the viewport`);
+      assert.equal(layout.clipped, false, `${selector} text is not clipped`);
+    }
+  }
+  await expect(page.locator(".fg-title")).toHaveCSS("font-family", /Fraunces.*Georgia.*serif/);
+  await expect(page.locator("body")).toHaveCSS("font-family", /Inter.*system-ui/);
+}
+
+for (const engine of engines) {
+const executablePath = engine === chromium && existsSync(chromiumSystemPath)
+  ? chromiumSystemPath : engine.executablePath();
+test(`anonymous Frame Game (${engine.name()}): animation, keyboard, touch, fonts, storage and boundaries`, {
+  skip: process.env.FRAME_GAME_BROWSER_TEST !== "1" ? "Set FRAME_GAME_BROWSER_TEST=1 to run"
+    : !existsSync(executablePath) ? `${engine.name()} binary not installed: ${executablePath}` : false,
+  timeout: 180000,
 }, async () => {
   const origin = process.env.FRAME_GAME_ORIGIN ?? "http://localhost:80";
-  const browser = await chromium.launch({executablePath:"/repl/tools/bin/chromium",args:["--no-sandbox"]});
+  const browser = await engine.launch({executablePath, ...(engine === chromium ? {args:["--no-sandbox"]} : {})});
   await mkdir("generated-artifacts/frame-game",{recursive:true});
   try {
     const context = await browser.newContext({viewport:{width:1280,height:1000}});
-    const page = await context.newPage();
     const errors:string[] = [], forbidden:string[] = [], badResponses:string[] = [];
-    page.on("pageerror",e=>errors.push(e.message));
-    page.on("request",req=>{
-      const url=new URL(req.url());
-      if (/clerk/i.test(req.url()) || url.pathname.startsWith("/api/") || url.pathname.startsWith("/demo-library")) forbidden.push(req.url());
-    });
-    page.on("response",res=>{if(res.status()>=400)badResponses.push(`${res.status()} ${res.url()}`);});
+    const monitor = (target: BrowserContext) => {
+      target.on("page", p => p.on("pageerror", e => errors.push(e.message)));
+      target.on("request", req => {
+        const url = new URL(req.url());
+        if (/clerk/i.test(req.url()) || url.pathname.startsWith("/api/") || url.pathname.startsWith("/demo-library")) forbidden.push(req.url());
+      });
+      target.on("response", res => { if(res.status()>=400)badResponses.push(`${res.status()} ${res.url()}`); });
+    };
+    monitor(context);
+    const page = await context.newPage();
     await context.addInitScript(() => {
       // Fail on toolkit-key reads or writes, not merely accidental mutations.
       const get=Storage.prototype.getItem, set=Storage.prototype.setItem, remove=Storage.prototype.removeItem;
@@ -124,12 +160,34 @@ test("anonymous Frame Game: real animation, state, accessibility, storage and bo
     await page.clock.runFor(1401);
     await page.getByTestId("checkbox-no-repeats").check();
     assert.ok((await snapshot()).used.length>=2);
-    // No shortcut interference with disclosure controls or editable content.
+    // Safari/WebKit must preserve native disclosure activation for both keys.
     const count=(await snapshot()).history.length;
-    await page.locator('summary').first().focus();
+    // Enter keyboard modality before programmatic focus; focus() alone after
+    // mouse input does not activate :focus-visible in all engines.
+    await page.keyboard.press("Tab");
+    for (const id of ["details-how", "details-catalog"]) {
+      const details = page.getByTestId(id);
+      await details.locator("summary").focus();
+      await expect(details.locator("summary")).toBeFocused();
+      await expect(details.locator("summary")).toHaveCSS("outline-style", "solid");
+      for (const key of ["Space", "Enter"]) {
+        await page.keyboard.press(key);
+        await page.clock.runFor(1600);
+        await expect(details).toHaveAttribute("open","");
+        assert.equal((await snapshot()).history.length,count);
+        await page.keyboard.press(key);
+        await expect(details).not.toHaveAttribute("open","");
+        assert.equal((await snapshot()).history.length,count);
+      }
+    }
+    // A visually hidden native checkbox must remain keyboard-operable.
+    const studioCheckbox = page.getByTestId("checkbox-studio-laika");
+    await studioCheckbox.focus();
     await page.keyboard.press("Space");
-    await page.clock.runFor(1600);
-    await expect(page.getByTestId("details-how")).toHaveAttribute("open","");
+    await expect(studioCheckbox).not.toBeChecked();
+    await expect(page.getByTestId("tile-studio-laika")).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Space");
+    await expect(studioCheckbox).toBeChecked();
     assert.equal((await snapshot()).history.length,count);
     await page.evaluate(()=>{
       const edit=document.createElement("div");edit.contentEditable="true";edit.id="edit-test";document.body.append(edit);edit.focus();
@@ -153,12 +211,12 @@ test("anonymous Frame Game: real animation, state, accessibility, storage and bo
     await page.getByTestId("button-reset").click();
     await page.getByTestId("button-all").click();
     await page.getByTestId("details-catalog").locator("summary").click();
-    await page.getByTestId("details-how").locator("summary").click();
     await page.evaluate(()=>window.scrollTo(0,0));
-    await page.screenshot({path:"generated-artifacts/frame-game/desktop.png",fullPage:true});
+    await assertReadableLayout(page);
+    await page.screenshot({path:`generated-artifacts/frame-game/${engine.name()}-desktop.png`,fullPage:true});
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    await page.screenshot({path:"generated-artifacts/frame-game/mobile.png",fullPage:true});
+    await page.screenshot({path:`generated-artifacts/frame-game/${engine.name()}-mobile.png`,fullPage:true});
     // Corrupt and quota-exceeded storage do not prevent play.
     await page.evaluate(key=>localStorage.setItem(key,"{bad"),STORAGE_KEY);
     await page.reload();
@@ -171,7 +229,47 @@ test("anonymous Frame Game: real animation, state, accessibility, storage and bo
     assert.deepEqual(errors,[]);
     assert.deepEqual(badResponses,[]);
     await context.close();
+    // Real touch input, not a resized desktop mouse. Firefox supports hasTouch
+    // but not Playwright's isMobile option, so use the shared touch capability.
+    const touch = await browser.newContext({viewport:{width:320,height:740},hasTouch:true,reducedMotion:"reduce"});
+    monitor(touch);
+    try {
+      const touchPage = await touch.newPage();
+      const touchErrors: string[] = [];
+      touchPage.on("pageerror", e => touchErrors.push(e.message));
+      await touchPage.goto(`${origin}/frame-game/`);
+      await touchPage.getByTestId("button-none").tap();
+      await expect(touchPage.getByTestId("button-pick")).toBeDisabled();
+      for (const studio of studios) {
+        const tile = touchPage.getByTestId(`tile-studio-${studio.id}`);
+        const checkbox = touchPage.getByTestId(`checkbox-studio-${studio.id}`);
+        await tile.tap();
+        await expect(checkbox).toBeChecked();
+        await expect(touchPage.getByTestId("text-counter")).toHaveText(`${studio.films.length} left of ${studio.films.length} films`);
+        await tile.tap();
+        await expect(checkbox).not.toBeChecked();
+      }
+      await touchPage.getByTestId("tile-studio-laika").tap();
+      await touchPage.reload();
+      await expect(touchPage.getByTestId("checkbox-studio-laika")).toBeChecked();
+      await touchPage.getByTestId("button-pick").tap();
+      await expect(touchPage.locator(".fg-history li")).toHaveCount(1);
+      await touchPage.getByTestId("details-catalog").locator("summary").tap();
+      await expect(touchPage.getByTestId("details-catalog")).toHaveAttribute("open","");
+      await assertReadableLayout(touchPage);
+      // Render the longest catalog title in both the stage and history.
+      const longest = films.reduce((a,b) => a.title.length >= b.title.length ? a : b);
+      await touchPage.evaluate(({key,state}) => localStorage.setItem(key,JSON.stringify(state)), {
+        key: STORAGE_KEY, state: {...initialState(), history:[longest.id], used:[longest.id]},
+      });
+      await touchPage.reload();
+      await expect(touchPage.getByTestId("text-film-title")).toHaveText(longest.title);
+      await assertReadableLayout(touchPage);
+      await touchPage.screenshot({path:`generated-artifacts/frame-game/${engine.name()}-touch.png`,fullPage:true});
+      assert.deepEqual(touchErrors,[]);
+    } finally { await touch.close(); }
     const blocked=await browser.newContext({reducedMotion:"reduce"});
+    monitor(blocked);
     await blocked.addInitScript(()=>Object.defineProperty(window,"localStorage",{get(){throw Error("blocked");}}));
     const offline=await blocked.newPage();
     await offline.goto(`${origin}/frame-game/`);
@@ -182,5 +280,40 @@ test("anonymous Frame Game: real animation, state, accessibility, storage and bo
       assert.equal((await offline.request.get(`${origin}${route}`)).status(),404,route);
     }
     await blocked.close();
+    // Private-mode restrictions can throw on method access rather than on the
+    // localStorage getter. External font failure must still leave usable text.
+    const restricted = await browser.newContext({viewport:{width:320,height:740},reducedMotion:"reduce"});
+    monitor(restricted);
+    try {
+      let blockedFontRequests = 0;
+      await restricted.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => {
+        blockedFontRequests++;
+        return route.abort();
+      });
+      await restricted.addInitScript(() => {
+        Storage.prototype.getItem = () => { throw new DOMException("denied", "SecurityError"); };
+        Storage.prototype.setItem = () => { throw new DOMException("denied", "SecurityError"); };
+      });
+      const privatePage = await restricted.newPage();
+      const privateErrors: string[] = [];
+      privatePage.on("pageerror", e => privateErrors.push(e.message));
+      await privatePage.goto(`${origin}/frame-game/`);
+      await privatePage.getByTestId("button-none").click();
+      await privatePage.getByTestId("tile-studio-laika").click();
+      await privatePage.getByTestId("button-pick").click();
+      await expect(privatePage.locator(".fg-history li")).toHaveCount(1);
+      await expect(privatePage.getByTestId("text-counter")).toHaveText("5 left of 6 films");
+      await expect(privatePage.getByTestId("text-film-title")).toHaveCSS("animation-duration", "0.001s");
+      await assertReadableLayout(privatePage);
+      assert.ok(blockedFontRequests > 0, "font fallback exercised with unavailable external fonts");
+      await privatePage.reload();
+      await expect(privatePage.getByTestId("text-counter")).toHaveText("273 left of 273 films");
+      await expect(privatePage.getByTestId("text-history-empty")).toBeVisible();
+      assert.deepEqual(privateErrors,[]);
+    } finally { await restricted.close(); }
+    assert.deepEqual(forbidden,[]);
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(badResponses,[]);
   } finally { await browser.close(); }
 });
+}
