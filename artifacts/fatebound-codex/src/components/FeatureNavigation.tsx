@@ -13,7 +13,7 @@ const destinations = [
   { href: "/loot", label: "Loot", Icon: Package },
   { href: "/tables", label: "Roll Tables", Icon: Dices },
   { href: "/initiative", label: "Initiative", Icon: Swords },
-  { href: "/sessions", label: "Sessions", Icon: BookOpen },
+  { href: "/sessions", label: "Journal", Icon: BookOpen },
 ] as const;
 
 export default function FeatureNavigation() {

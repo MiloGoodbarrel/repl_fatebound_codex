@@ -68,6 +68,7 @@ export function WorkspaceRouter({ banner }: { banner?: React.ReactNode }) {
           {!persistent && <div className="h-full overflow-auto"><Switch>
             <Route path="/" ><Redirect to="/campaigns" /></Route>
             <Route path="/sessions" component={Sessions} />
+            <Route path="/journal" component={Sessions} />
             <Route path="/settings" component={Settings} />
             <Route path="/privacy" component={PrivacyPage} />
             <Route path="/campaigns" component={Landing} />

@@ -13,7 +13,7 @@ export type DrawerBroadcast = "none" | PulloutTab;
 
 const TABS: { id: PulloutTab; label: string; Icon: typeof Sparkles }[] = [
   { id: "spells", label: "Spells", Icon: Sparkles },
-  { id: "sessions", label: "Sessions", Icon: BookOpen },
+  { id: "sessions", label: "Journal", Icon: BookOpen },
   { id: "module", label: "Module", Icon: FileText },
 ];
 
@@ -155,8 +155,8 @@ export default function ModuleWorkspace({ children }: { children: ReactNode }) {
         )}
 
         {activeTab === "sessions" && (
-          <div role="tabpanel" aria-label="Sessions" className="h-full w-full overflow-auto">
-            <Suspense fallback={<div role="status" className="p-4 text-xs text-muted-foreground">Opening session journal…</div>}>
+          <div role="tabpanel" aria-label="Journal" className="h-full w-full overflow-auto">
+            <Suspense fallback={<div role="status" className="p-4 text-xs text-muted-foreground">Opening journal…</div>}>
               <EmbeddedJournal
                 onClose={() => setOpen(false)}
                 onRegisterCloseRequest={request => { journalCloseRef.current = request; }}
@@ -203,8 +203,8 @@ export default function ModuleWorkspace({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Open right pullout (Spells, Sessions, Module)"
-          title="Open pullout (Spells, Sessions, Module)"
+          aria-label="Open right pullout (Spells, Journal, Module)"
+          title="Open pullout (Spells, Journal, Module)"
           className="pullout-edge-arrow"
         >
           <ChevronLeft aria-hidden="true" className="size-4" />

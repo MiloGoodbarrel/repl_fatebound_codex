@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 const titles: Record<string, string> = {
   "/": "DM Toolkit", "/campaigns": "Campaigns", "/loot": "Deck of Loot",
   "/tables": "Roll Tables", "/initiative": "Initiative Tracker",
-  "/sessions": "Session Journal", "/settings": "Settings", "/privacy": "Privacy",
+  "/sessions": "Journal", "/journal": "Journal", "/settings": "Settings", "/privacy": "Privacy",
 };
 
 export default function PageTitle({ demo = false }: { demo?: boolean }) {
