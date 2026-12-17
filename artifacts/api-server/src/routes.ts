@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { registerCampaignResourceRoutes } from "./campaignResources";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { insertCampaignSchema, insertCampaignCharacterSchema, rollTableInputSchema, type InsertItem, type InsertHomebrewItem } from "@shared/schema";
+import { insertCampaignSchema, insertCampaignCharacterSchema, insertHomebrewSpellSchema, rollTableInputSchema, type InsertItem, type InsertHomebrewItem } from "@shared/schema";
 import { STOCK_ROLL_TABLES } from "@shared/rollTables";
 import { seedLootTable } from "./seedLoot";
 import { creatureProfileSchema, profileLibraryColumns } from "@shared/creatureProfiles";
@@ -152,6 +152,46 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.get("/api/items/5e/sources", async (req, res) => {
     const sources = await storage.getSources5e();
     res.json(sources);
+  });
+
+  // ── 5e Spells & Homebrew Spells ───────────────────────────────────────────
+
+  app.get("/api/spells/5e", async (_req, res) => {
+    const spells = await storage.getSpells5e();
+    res.json(spells);
+  });
+
+  app.get("/api/spells/homebrew", async (_req, res) => {
+    const spells = await storage.getHomebrewSpells();
+    res.json(spells);
+  });
+
+  app.post("/api/spells/homebrew", async (req, res) => {
+    try {
+      const input = insertHomebrewSpellSchema.parse(req.body);
+      const created = await storage.createHomebrewSpell(input);
+      res.status(201).json(created);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.issues[0]?.message ?? "Invalid spell data" });
+      } else {
+        res.status(500).json({ message: "Could not save homebrew spell." });
+      }
+    }
+  });
+
+  app.delete("/api/spells/homebrew/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      res.status(400).json({ message: "Invalid spell ID." });
+      return;
+    }
+    const removed = await storage.deleteHomebrewSpell(id);
+    if (!removed) {
+      res.status(404).json({ message: "Homebrew spell not found." });
+      return;
+    }
+    res.json({ message: "Homebrew spell removed." });
   });
 
   app.post("/api/import/5e", async (req, res) => {

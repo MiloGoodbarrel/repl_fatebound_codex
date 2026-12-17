@@ -75,6 +75,70 @@ export const insertHomebrewItemSchema = createInsertSchema(homebrewItems).omit({
 export type HomebrewItem = typeof homebrewItems.$inferSelect;
 export type InsertHomebrewItem = z.infer<typeof insertHomebrewItemSchema>;
 
+// ─── 5e Spells Compendium & Homebrew Spells ───────────────────────────────────
+
+export const spells5e = pgTable("spells_5e", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  level: integer("level").notNull().default(0),
+  school: text("school").notNull(),
+  castingTime: text("casting_time").notNull(),
+  range: text("range").notNull(),
+  components: text("components").notNull(),
+  material: text("material"),
+  duration: text("duration").notNull(),
+  concentration: boolean("concentration").notNull().default(false),
+  ritual: boolean("ritual").notNull().default(false),
+  classes: jsonb("classes").$type<string[]>().notNull().default([]),
+  description: text("description").notNull().default(""),
+  higherLevels: text("higher_levels"),
+  source: text("source").notNull().default("PHB"),
+  page: text("page"),
+});
+
+export type Spell5e = typeof spells5e.$inferSelect;
+export type InsertSpell5e = typeof spells5e.$inferInsert;
+
+export const homebrewSpells = pgTable("homebrew_spells", {
+  id: serial("id").primaryKey(),
+  ownerUserId: text("owner_user_id").notNull(),
+  name: text("name").notNull(),
+  level: integer("level").notNull().default(0),
+  school: text("school").notNull().default("Evocation"),
+  castingTime: text("casting_time").notNull().default("1 action"),
+  range: text("range").notNull().default("Self"),
+  components: text("components").notNull().default("V, S"),
+  material: text("material"),
+  duration: text("duration").notNull().default("Instantaneous"),
+  concentration: boolean("concentration").notNull().default(false),
+  ritual: boolean("ritual").notNull().default(false),
+  classes: jsonb("classes").$type<string[]>().notNull().default([]),
+  description: text("description").notNull().default(""),
+  higherLevels: text("higher_levels"),
+  source: text("source").notNull().default("Homebrew"),
+});
+
+export const insertHomebrewSpellSchema = z.object({
+  name: z.string().trim().min(1, "Spell name is required").max(120),
+  level: z.coerce.number().int().min(0).max(9).default(0),
+  school: z.string().trim().min(1).max(40).default("Evocation"),
+  castingTime: z.string().trim().min(1).max(120).default("1 action"),
+  range: z.string().trim().min(1).max(120).default("Self"),
+  components: z.string().trim().max(40).default("V, S"),
+  material: z.string().trim().max(400).nullable().optional(),
+  duration: z.string().trim().min(1).max(120).default("Instantaneous"),
+  concentration: z.boolean().default(false),
+  ritual: z.boolean().default(false),
+  classes: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  description: z.string().trim().min(1, "Spell description is required").max(8000),
+  higherLevels: z.string().trim().max(2000).nullable().optional(),
+  source: z.string().trim().max(60).default("Homebrew"),
+});
+
+export type HomebrewSpell = typeof homebrewSpells.$inferSelect;
+export type InsertHomebrewSpell = z.infer<typeof insertHomebrewSpellSchema>;
+
 // ─── Campaigns ────────────────────────────────────────────────────────────────
 
 export const campaigns = pgTable("campaigns", {

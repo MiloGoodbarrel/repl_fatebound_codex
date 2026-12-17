@@ -7,7 +7,7 @@ import { serverData } from "./runtimePaths";
 
 // No campaigns, homebrew, accounts, journal repositories, or write methods may
 // be accessed here. This is a deliberately public, read-only stock catalog.
-type StockReader = Pick<typeof storage, "getItems5e" | "getSources5e" | "getBestiaryTypes" |
+type StockReader = Pick<typeof storage, "getItems5e" | "getSources5e" | "getSpells5e" | "getBestiaryTypes" |
   "getBestiaryCRs" | "getBestiarySources" | "searchBestiary" | "getRandomBestiaryMonster" |
   "getEncounterGroup" | "getBestiaryMonsterDetail">;
 export type StockLore = Record<string, { description?: string; sourcePage?: number; imageUrl?: string }>;
@@ -61,6 +61,7 @@ export function publicStockLibrary(reader: StockReader, lore: StockLore = stockL
     });
   read("/items/5e", () => reader.getItems5e());
   read("/items/5e/sources", () => reader.getSources5e());
+  read("/spells/5e", () => reader.getSpells5e());
   read("/bestiary/types", () => reader.getBestiaryTypes());
   read("/bestiary/cr-values", () => reader.getBestiaryCRs());
   read("/bestiary/sources", () => reader.getBestiarySources());

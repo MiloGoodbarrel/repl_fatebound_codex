@@ -1,12 +1,13 @@
 import { db } from "./db";
 import { itemCategoryFilterValues } from "@shared/itemCategories";
 import {
-  items5e, homebrewItems, campaignItems, campaigns, campaignCharacters,
+  items5e, homebrewItems, spells5e, homebrewSpells, campaignItems, campaigns, campaignCharacters,
   bestiaryMonsters, bestiaryMonsterTraits, bestiaryMonsterActions,
   campaignHomebrewMonsters, campaignHomebrewActions, campaignSavedEncounters, campaignPreparedEncounters, campaignResourceLinks,
   rollTables, rollTableEntries,
   type InsertItem, type Item,
   type HomebrewItem, type InsertHomebrewItem,
+  type Spell5e, type HomebrewSpell, type InsertHomebrewSpell,
   type Campaign, type InsertCampaign,
   type CampaignItem, type InsertCampaignItem,
   type CampaignCharacter, type InsertCampaignCharacter,
@@ -38,6 +39,13 @@ export interface IStorage {
   getHomebrewItems(): Promise<HomebrewItem[]>;
   addHomebrewItems(items: Omit<InsertHomebrewItem, "source">[]): Promise<HomebrewItem[]>;
   clearHomebrewItems(): Promise<void>;
+
+  // Spells
+  getSpells5e(): Promise<Spell5e[]>;
+  getHomebrewSpells(): Promise<HomebrewSpell[]>;
+  createHomebrewSpell(spell: InsertHomebrewSpell): Promise<HomebrewSpell>;
+  deleteHomebrewSpell(id: number): Promise<boolean>;
+  clearHomebrewSpells(): Promise<void>;
 
   // Campaigns
   getCampaigns(): Promise<Campaign[]>;
@@ -170,6 +178,46 @@ export class DatabaseStorage implements IStorage {
 
   async clearHomebrewItems(): Promise<void> {
     await db.delete(homebrewItems).where(eq(homebrewItems.ownerUserId, currentActor().userId));
+  }
+
+  // ── Spells ─────────────────────────────────────────────────────────────────
+
+  async getSpells5e(): Promise<Spell5e[]> {
+    return await db.select().from(spells5e).orderBy(asc(spells5e.level), asc(spells5e.name));
+  }
+
+  async getHomebrewSpells(): Promise<HomebrewSpell[]> {
+    return await db
+      .select()
+      .from(homebrewSpells)
+      .where(eq(homebrewSpells.ownerUserId, currentActor().userId))
+      .orderBy(asc(homebrewSpells.level), asc(homebrewSpells.name));
+  }
+
+  async createHomebrewSpell(spell: InsertHomebrewSpell): Promise<HomebrewSpell> {
+    const [created] = await db
+      .insert(homebrewSpells)
+      .values({
+        ...spell,
+        ownerUserId: currentActor().userId,
+        material: spell.material ?? null,
+        higherLevels: spell.higherLevels ?? null,
+        source: spell.source || "Homebrew",
+      })
+      .returning();
+    return created;
+  }
+
+  async deleteHomebrewSpell(id: number): Promise<boolean> {
+    const deleted = await db
+      .delete(homebrewSpells)
+      .where(and(eq(homebrewSpells.id, id), eq(homebrewSpells.ownerUserId, currentActor().userId)))
+      .returning({ id: homebrewSpells.id });
+    return deleted.length > 0;
+  }
+
+  async clearHomebrewSpells(): Promise<void> {
+    await db.delete(homebrewSpells).where(eq(homebrewSpells.ownerUserId, currentActor().userId));
   }
 
   // ── Campaigns ─────────────────────────────────────────────────────────────

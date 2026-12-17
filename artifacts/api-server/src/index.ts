@@ -4,6 +4,7 @@ import path from "node:path";
 import { pdfRendererRoot } from "./runtimePaths";
 import { createServer } from "http";
 import { seedLootTable } from "./seedLoot";
+import { seedSpellsTable } from "./seedSpells";
 import { registerJournalRoutes } from "./journal/routes";
 import { DatabaseJournalRepository } from "./journal/database";
 import { DatabaseSummaryRepository } from "./journal/summaryDatabase";
@@ -104,8 +105,9 @@ app.use((req, res, next) => {
   await migrateAccounts();
   await importUntilFirstLight();
   await importAetherfallSession5();
-  // Auto-seed loot table on first run (skips if table already has rows)
+  // Auto-seed loot & spells tables on first run (skips if table already has rows)
   await seedLootTable("5e", false);
+  await seedSpellsTable(false);
 
   await registerRoutes(httpServer, app);
 

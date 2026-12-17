@@ -45,6 +45,7 @@ export function registerAccountPolicy(app: Express) {
     try {
       for (const campaign of await storage.getCampaigns()) await storage.deleteCampaign(campaign.id);
       await storage.clearHomebrewItems();
+      await storage.clearHomebrewSpells();
       await pool.query("UPDATE app_accounts SET appearance=NULL WHERE user_id=$1", [currentActor().userId]);
       res.sendStatus(204);
     } catch { next(new Error("Could not delete workspace data. Retry before deleting your login account.")); }

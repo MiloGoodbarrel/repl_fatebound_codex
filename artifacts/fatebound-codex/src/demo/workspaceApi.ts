@@ -1,6 +1,6 @@
 import { encounterRevision, nextEncounterRevision, parseEncounterRevision } from "@shared/encounterConcurrency";
 import { appearanceSchema } from "@shared/appearance";
-import { drawOptionsSchema, insertCampaignSchema, insertCampaignCharacterSchema, rollTableInputSchema } from "@shared/schema";
+import { drawOptionsSchema, insertCampaignSchema, insertCampaignCharacterSchema, insertHomebrewSpellSchema, rollTableInputSchema, type Spell5e } from "@shared/schema";
 import { STOCK_ROLL_TABLES } from "@shared/rollTables";
 import { DemoApiError, journalApi, missing } from "./journalApi";
 import { createWorkspaceDemo, validateWorkspaceDemo, WORKSPACE_DEMO_KEY, type WorkspaceDemoData } from "./workspaceData";
@@ -26,6 +26,7 @@ export class WorkspaceDemoApi {
   private failure = "";
   private queue: Promise<unknown> = Promise.resolve();
   private stockItems?: Promise<ItemResponse[]>;
+  private stockSpells?: Promise<Spell5e[]>;
   constructor(private storage: DemoStorage, private notify: (message: string) => void = () => {},
     private readStock: StockRead = readPublicStock,
     private serialize: <T>(work: () => Promise<T>) => Promise<T> = work => work()) {
@@ -221,6 +222,33 @@ export class WorkspaceDemoApi {
     }
     if (path === "/api/items/5e/sources" && method === "GET") return this.readStock(path);
     if (path === "/api/items/5e" && method === "GET") return this.lootItems();
+    if (path === "/api/spells/5e" && method === "GET") return this.spellsList();
+    if (path === "/api/spells/homebrew") {
+      d.homebrewSpells ??= [];
+      if (method === "GET") return d.homebrewSpells;
+      if (method === "POST") {
+        const input = insertHomebrewSpellSchema.parse(body);
+        const created = {
+          ...input,
+          id: id(),
+          ownerUserId: "browser-only-demo",
+          material: input.material ?? null,
+          higherLevels: input.higherLevels ?? null,
+          source: input.source || "Homebrew",
+        };
+        d.homebrewSpells.push(created);
+        return created;
+      }
+    }
+    const hbSpell = path.match(/^\/api\/spells\/homebrew\/(\d+)$/);
+    if (hbSpell && method === "DELETE") {
+      d.homebrewSpells ??= [];
+      const sid = Number(hbSpell[1]);
+      const before = d.homebrewSpells.length;
+      d.homebrewSpells = d.homebrewSpells.filter(s => s.id !== sid);
+      if (d.homebrewSpells.length === before) return missing();
+      return success();
+    }
     if (path === "/api/items/draw" && method === "POST") {
       const options = drawOptionsSchema.parse(body);
       const opts = options;
@@ -250,6 +278,12 @@ export class WorkspaceDemoApi {
       this.stockItems = undefined; throw error;
     });
     return this.stockItems;
+  }
+  private spellsList(): Promise<Spell5e[]> {
+    if (!this.stockSpells) this.stockSpells = this.readStock("/api/spells/5e").catch(error => {
+      this.stockSpells = undefined; throw error;
+    });
+    return this.stockSpells;
   }
 }
 

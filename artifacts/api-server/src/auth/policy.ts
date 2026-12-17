@@ -22,6 +22,7 @@ export function apiPolicy(
       const path = req.path;
       if (["GET", "HEAD"].includes(req.method) && (
         /^\/bestiary(?:\/|$)/.test(path) || /^\/items\/5e(?:\/sources)?\/?$/.test(path) ||
+        /^\/spells\/5e\/?$/.test(path) ||
         path === "/homebrew-bestiary/template.csv"
       )) { next(); return; }
       const actor = await identify(req);
@@ -69,7 +70,7 @@ export function apiPolicy(
         res.status(403).json({ message: "Administrator access required." }); return;
       }
       // Fail closed for unknown routes; adding new private modules requires explicit classification.
-      if (!/^\/(campaigns(?:\/|$)|roll-tables(?:\/|$)|items\/draw\/?$|import\/5e\/?$|items\/(?:homebrew|5e)\/?$|account(?:\/|$)|admin\/seed-loot\/)/.test(path)) {
+      if (!/^\/(campaigns(?:\/|$)|roll-tables(?:\/|$)|spells\/homebrew(?:\/|$)|items\/draw\/?$|import\/5e\/?$|items\/(?:homebrew|5e)\/?$|account(?:\/|$)|admin\/seed-loot\/)/.test(path)) {
         res.status(404).json({ message: "API endpoint not found." }); return;
       }
       requestActors.set(req, actor);

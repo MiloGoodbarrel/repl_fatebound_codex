@@ -1,4 +1,4 @@
-import type { Campaign, CampaignCharacter, CampaignItem } from "@shared/schema";
+import type { Campaign, CampaignCharacter, CampaignItem, HomebrewSpell } from "@shared/schema";
 import type { CreatureProfile } from "@shared/creatureProfiles";
 import type { Alias, SessionDetail } from "@shared/journal";
 import type { RollTable } from "@shared/rollTables";
@@ -32,6 +32,7 @@ export interface WorkspaceDemoData {
   encounters: Record<string, { data: unknown; savedAt: string }>;
   prepared: PreparedDemo[]; sessions: SessionDetail[];
   aliases: Record<string, Alias[]>; summaries: Record<string, SummaryVersion[]>;
+  homebrewSpells?: HomebrewSpell[];
 }
 
 /** Curated demo fixtures, never fetched or exported from a real account. */
