@@ -22,10 +22,10 @@ export default function FeatureNavigation() {
   const currentPath = location.split("?")[0];
   const account = useWorkspaceAccount();
   const check = useCheckNavigation();
-  const [activeDrawer, setActiveDrawer] = useState<"none" | "module" | "spells">("none");
+  const [activeDrawer, setActiveDrawer] = useState<"none" | "module" | "spells" | "sessions">("none");
   useEffect(() => {
     const onState = (e: Event) => {
-      const detail = (e as CustomEvent<"none" | "module" | "spells">).detail;
+      const detail = (e as CustomEvent<"none" | "module" | "spells" | "sessions">).detail;
       if (detail) setActiveDrawer(detail);
     };
     window.addEventListener("fatebound:drawer-state", onState);

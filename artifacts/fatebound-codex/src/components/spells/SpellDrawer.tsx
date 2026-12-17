@@ -93,11 +93,12 @@ function savePinned(scope: string, keys: string[]) {
 
 interface SpellDrawerProps {
   storageScope: string;
-  onClose: () => void;
+  onClose?: () => void;
   mobile: boolean;
+  hideCloseButton?: boolean;
 }
 
-export function SpellDrawer({ storageScope, onClose, mobile }: SpellDrawerProps) {
+export function SpellDrawer({ storageScope, onClose, mobile, hideCloseButton = false }: SpellDrawerProps) {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState<number | "all">("all");
@@ -365,14 +366,16 @@ export function SpellDrawer({ storageScope, onClose, mobile }: SpellDrawerProps)
             <Plus className="size-3.5" />
             <span>Homebrew</span>
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close spell list drawer"
-            className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
-          >
-            <X className="size-4" />
-          </button>
+          {!hideCloseButton && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close spell list drawer"
+              className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+          )}
         </div>
       </header>
 
